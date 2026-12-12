@@ -63,7 +63,7 @@ select{padding:8px;border:1px solid var(--line);border-radius:9px;background:whi
 <div class="mark-status" id="markStatus">解答を表示すると、正解・不正解を記録できます。</div>
 <div class="stats" id="stats"></div>
 <div class="review">
-  <div class="review-head"><span>保存した問題を見直す</span><div style="display:flex;align-items:center;gap:6px"><button class="reset-results" id="resetResults" type="button">記録をリセット</button><select id="reviewFilter"><option value="all">すべての記録</option><option value="incorrect">不正解だけ</option><option value="correct">正解だけ</option></select><select id="reviewSort" aria-label="並び順"><option value="time">解いた順（新しい順）</option><option value="number">問題番号順</option></select></div></div>
+  <div class="review-head"><span>保存した問題を見直す</span><div style="display:flex;align-items:center;gap:6px"><button class="reset-results" id="resetResults" type="button">記録をリセット</button><select id="reviewFilter"><option value="all">すべての記録</option><option value="incorrect">不正解だけ</option><option value="correct">正解だけ</option></select><select id="reviewSort" aria-label="見直しの並び順"><option value="time">解いた順（新しい順）</option><option value="number">問題番号順</option></select></div></div>
   <div class="review-list" id="reviewList"></div>
 </div>
 <div class="settings"><span id="remaining"></span><label>出題範囲　
@@ -113,7 +113,8 @@ $('markCorrect').onclick=()=>mark('correct');
 $('markIncorrect').onclick=()=>mark('incorrect');
 $('next').onclick=()=>{if(index>=deck.length){start();return;}seen++;index++;render();};
 $('skip').onclick=()=>{if(index<deck.length-1){const [item]=deck.splice(index,1);deck.push(item);skipped.push(item);render();}};
-$('reviewFilter').onchange=renderReview;\n$('reviewSort').onchange=renderReview;
+$('reviewFilter').onchange=renderReview;
+$('reviewSort').onchange=renderReview;
 $('resetResults').onclick=()=>{if(!Object.keys(results).length){$('markStatus').textContent='リセットする記録はありません。';return;}if(!confirm('保存した正解・不正解の記録をすべて削除します。よろしいですか？'))return;results={};saveResults();if(window.seikeiSyncReset)window.seikeiSyncReset();updateStats();if(index<deck.length)showMarkStatus(deck[index]);$('markStatus').textContent='保存した正解・不正解の記録をすべてリセットしました。';};
 $('scope').onchange=start;
 start();
