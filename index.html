@@ -63,7 +63,7 @@ select{padding:8px;border:1px solid var(--line);border-radius:9px;background:whi
 <div class="mark-status" id="markStatus">解答を表示すると、正解・不正解を記録できます。</div>
 <div class="stats" id="stats"></div>
 <div class="review">
-  <div class="review-head"><span>保存した問題を見直す</span><div style="display:flex;align-items:center;gap:6px"><button class="reset-results" id="resetResults" type="button">記録をリセット</button><select id="reviewFilter"><option value="all">すべての記録</option><option value="incorrect">不正解だけ</option><option value="correct">正解だけ</option></select></div></div>
+  <div class="review-head"><span>保存した問題を見直す</span><div style="display:flex;align-items:center;gap:6px"><button class="reset-results" id="resetResults" type="button">記録をリセット</button><select id="reviewFilter"><option value="all">すべての記録</option><option value="incorrect">不正解だけ</option><option value="correct">正解だけ</option></select><select id="reviewSort" aria-label="並び順"><option value="time">解いた順（新しい順）</option><option value="number">問題番号順</option></select></div></div>
   <div class="review-list" id="reviewList"></div>
 </div>
 <div class="settings"><span id="remaining"></span><label>出題範囲　
@@ -85,11 +85,14 @@ function start(){const n=$('scope').value==='all'?ALL.length:Number($('scope').v
 function saveResults(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(results));}catch(e){$('markStatus').textContent='保存できませんでした。ブラウザの保存設定を確認してください。';}}
 function renderReview(){
   const filter=$('reviewFilter').value;
+  const sort=$('reviewSort').value;
   const list=$('reviewList');
   list.replaceChildren();
   const saved=ALL.filter(item=>results[item.no]==='correct'||results[item.no]==='incorrect')
     .filter(item=>filter==='all'||results[item.no]===filter)
-    .sort((a,b)=>(Number(resultTimes[b.no]||0)-Number(resultTimes[a.no]||0)) || (b.no-a.no));
+    .sort((a,b)=>sort==='number'
+      ? a.no-b.no
+      : (Number(resultTimes[b.no]||0)-Number(resultTimes[a.no]||0)) || (b.no-a.no));
   if(!saved.length){const empty=document.createElement('div');empty.className='review-empty';empty.textContent=filter==='incorrect'?'不正解として保存した問題はありません。':filter==='correct'?'正解として保存した問題はありません。':'まだ記録がありません。問題を解いて正解・不正解を保存してください。';list.append(empty);return;}
   saved.forEach(item=>{
     const details=document.createElement('details');details.className='review-item';
@@ -110,7 +113,7 @@ $('markCorrect').onclick=()=>mark('correct');
 $('markIncorrect').onclick=()=>mark('incorrect');
 $('next').onclick=()=>{if(index>=deck.length){start();return;}seen++;index++;render();};
 $('skip').onclick=()=>{if(index<deck.length-1){const [item]=deck.splice(index,1);deck.push(item);skipped.push(item);render();}};
-$('reviewFilter').onchange=renderReview;
+$('reviewFilter').onchange=renderReview;\n$('reviewSort').onchange=renderReview;
 $('resetResults').onclick=()=>{if(!Object.keys(results).length){$('markStatus').textContent='リセットする記録はありません。';return;}if(!confirm('保存した正解・不正解の記録をすべて削除します。よろしいですか？'))return;results={};saveResults();if(window.seikeiSyncReset)window.seikeiSyncReset();updateStats();if(index<deck.length)showMarkStatus(deck[index]);$('markStatus').textContent='保存した正解・不正解の記録をすべてリセットしました。';};
 $('scope').onchange=start;
 start();
