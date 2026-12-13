@@ -67,7 +67,7 @@ select{padding:8px;border:1px solid var(--line);border-radius:9px;background:whi
   <div class="review-list" id="reviewList"></div>
 </div>
 <div class="settings"><span id="remaining"></span><label>出題範囲　
-<select id="scope"><option value="all">全1100問</option><option value="20">ランダム20問</option><option value="50">ランダム50問</option><option value="100">ランダム100問</option></select></label></div>
+<select id="scope"><option value="all">全1100問</option><option value="incorrect">間違えた問題だけ</option><option value="20">ランダム20問</option><option value="50">ランダム50問</option><option value="100">ランダム100問</option></select></label></div>
 </section><div class="foot">問題・解答はExcelの「問題（原文）」「答え（原文）」を使用しています。</div>
 </main>
 <script>
@@ -81,7 +81,7 @@ const ALL=[{"no":1,"question":"集団生活においては意見の食い違い�
 let deck=[],index=0,seen=0,skipped=[];
 const $=id=>document.getElementById(id);
 function shuffle(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]];}return x;}
-function start(){const n=$('scope').value==='all'?ALL.length:Number($('scope').value);deck=shuffle(ALL).slice(0,n);index=0;seen=0;skipped=[];render();}
+function start(){const scope=$('scope').value;const candidates=scope==='incorrect'?ALL.filter(item=>results[item.no]==='incorrect'):ALL;const n=scope==='all'||scope==='incorrect'?candidates.length:Number(scope);deck=shuffle(candidates).slice(0,n);index=0;seen=0;skipped=[];render();}
 function saveResults(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(results));}catch(e){$('markStatus').textContent='保存できませんでした。ブラウザの保存設定を確認してください。';}}
 function renderReview(){
   const filter=$('reviewFilter').value;
@@ -106,7 +106,7 @@ function renderReview(){
 function updateStats(){const vals=Object.values(results);const correct=vals.filter(v=>v==='correct').length;const incorrect=vals.filter(v=>v==='incorrect').length;$('stats').textContent=`記録済み：正解 ${correct}問 ／ 不正解 ${incorrect}問 ／ 合計 ${correct+incorrect}問`;renderReview();}
 function mark(value){const item=deck[index];if(!item)return;results[item.no]=value;resultTimes[item.no]=Date.now();try{localStorage.setItem(RESULT_TIMES_KEY,JSON.stringify(resultTimes));}catch(e){}saveResults();if(window.seikeiSyncResults)window.seikeiSyncResults();showMarkStatus(item);$('markCorrect').disabled=true;$('markIncorrect').disabled=true;const markedDeck=deck,markedIndex=index;setTimeout(()=>{if(deck!==markedDeck||index!==markedIndex)return;seen++;index++;render();},100);}
 function showMarkStatus(item){const value=results[item.no];$('markStatus').textContent=value==='correct'?'この問題は「正解」として保存済みです。':value==='incorrect'?'この問題は「不正解」として保存済みです。':'まだ記録されていません。';$('markCorrect').disabled=!$('answer').classList.contains('show');$('markIncorrect').disabled=!$('answer').classList.contains('show');$('markCorrect').textContent=value==='correct'?'✓ 正解（保存済み）':'○ 正解として保存';$('markIncorrect').textContent=value==='incorrect'?'✓ 不正解（保存済み）':'× 不正解として保存';updateStats();}
-function render(){if(index>=deck.length){$('meta').textContent='出題完了';$('question').textContent=`お疲れさまでした！\\n${seen}問に取り組みました。`; $('answer').classList.remove('show');$('reveal').disabled=true;$('skip').disabled=true;$('markCorrect').disabled=true;$('markIncorrect').disabled=true;$('markStatus').textContent='今回の出題が終了しました。記録は保存されています。';$('next').textContent='もう一度シャッフル';$('remaining').textContent='';$('bar').style.width='100%';updateStats();return;}
+function render(){if(index>=deck.length){const empty=deck.length===0;$('meta').textContent=empty?'出題できる問題がありません':'出題完了';$('question').textContent=empty?($('scope').value==='incorrect'?'不正解として保存された問題はありません。\nまず通常の出題で問題を解き、不正解として保存してください。':'出題できる問題がありません。'):`お疲れさまでした！\n${seen}問に取り組みました。`; $('answer').classList.remove('show');$('reveal').disabled=true;$('skip').disabled=true;$('markCorrect').disabled=true;$('markIncorrect').disabled=true;$('markStatus').textContent=empty?'不正解の記録が増えると、ここから出題できます。':'今回の出題が終了しました。記録は保存されています。';$('next').textContent='もう一度シャッフル';$('remaining').textContent='';$('bar').style.width='100%';updateStats();return;}
 const item=deck[index];$('meta').textContent=`問題番号：${item.no}　｜　${item.page}ページ　｜　${index+1} / ${deck.length}`;$('question').textContent=item.question;$('answerText').textContent=item.answer;$('answer').classList.remove('show');$('reveal').disabled=false;$('skip').disabled=false;$('markCorrect').disabled=true;$('markIncorrect').disabled=true;$('next').textContent='次の問題へ';$('remaining').textContent=`残り ${deck.length-index} 問`;$('total').textContent=`全 ${ALL.length} 問収録`;$('bar').style.width=(index/deck.length*100)+'%';showMarkStatus(item);}
 $('reveal').onclick=()=>{$('answer').classList.add('show');$('reveal').disabled=true;showMarkStatus(deck[index]);$('markCorrect').disabled=false;$('markIncorrect').disabled=false;};
 $('markCorrect').onclick=()=>mark('correct');
